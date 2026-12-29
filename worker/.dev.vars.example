@@ -1,0 +1,3 @@
+# For local runs only: copy to .dev.vars and set a long random value (16 characters or more).
+# Never commit .dev.vars.
+ADMIN_TOKEN=

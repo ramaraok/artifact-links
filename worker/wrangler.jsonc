@@ -1,0 +1,21 @@
+{
+  // Artifact Links: names service (redirect + API + Claude connector)
+  "name": "artifact-links",
+  "main": "src/index.js",
+  "compatibility_date": "2025-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "kv_namespaces": [
+    // No id on purpose: the first deploy creates the storage, and later deploys keep using it.
+    { "binding": "NAMES" }
+  ],
+  // Requests per minute, counted separately in each Cloudflare location.
+  "ratelimits": [
+    // One visitor address, over everything the service answers
+    { "name": "VISITOR_LIMIT", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } },
+    // One signed-in person, over the API and the Claude connector
+    { "name": "PERSON_LIMIT", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
+  ]
+  // Secret, not a var. `npm run setup` sets it. To replace it: npx wrangler secret put ADMIN_TOKEN
+  // It only creates invitations to the service. Each person signs in with their own token.
+}

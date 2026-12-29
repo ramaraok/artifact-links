@@ -1,0 +1,17 @@
+{
+  "name": "artifact-links",
+  "version": "0.2.0",
+  "description": "Readable short links for Claude artifacts",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "setup": "node setup.mjs",
+    "deploy": "wrangler deploy",
+    "test": "node test/test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
