@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Artifact Links settings</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="options">
+  <h1>Connect Artifact Links</h1>
+  <p id="connected" hidden></p>
+  <p>On your names page, open <b>Getting started</b>, then <b>Open names from the Chrome address bar</b>, and choose <b>Copy setup code</b>. Paste it here.</p>
+  <label for="code">Setup code</label>
+  <input id="code" type="password" autocomplete="off" placeholder="al-setup|...">
+  <p class="hint">The code contains your personal token, so treat it like a password. Only paste a code you copied yourself.</p>
+  <div id="msg" class="msg" role="status"></div>
+  <details>
+    <summary>Enter the address and token myself</summary>
+    <label for="serviceUrl">Service address</label>
+    <input id="serviceUrl" class="mono" placeholder="https://artifact-links.your-name.workers.dev" autocomplete="off">
+    <p class="hint">The address of your names page, without anything after the host name. It must start with https://.</p>
+    <label for="token">Your personal token</label>
+    <input id="token" type="password" autocomplete="off">
+    <p class="hint">It starts with al_ and was shown once, when you created your account. It is stored in this browser profile only.</p>
+    <div class="row"><button id="save" class="primary">Save and test</button></div>
+  </details>
+  <p class="hint">No account yet? Artifact Links needs a service to connect to: your own copy, or one you were invited to. <a href="https://github.com/ramaraok/artifact-links" target="_blank" rel="noopener">How to get started</a></p>
+  <script src="shared.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

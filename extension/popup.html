@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Artifact Links</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <h1>Artifact Links</h1>
+  <section id="setup" hidden>
+    <p>Add your service address and personal token first.</p>
+    <button id="open-options" class="primary">Open settings</button>
+  </section>
+  <section id="is-chat" hidden>
+    <p><b>This is a chat, not an artifact.</b> A chat link opens only for you, so it cannot get a short link.</p>
+    <p>Open the artifact, use the artifact's own Share button (not the chat's), choose Copy link, and open that link in a tab. It has <b>/artifact/</b> in it.</p>
+  </section>
+  <section id="not-artifact" hidden>
+    <p>Open a Claude artifact on its own page in this tab to give it a short link. In Claude, use Share, then Copy link, and open that link.</p>
+    <p class="hint">To open one by name, type <b>al</b> in the address bar, press Tab, then part of the name.</p>
+    <button id="open-names">Open names page</button>
+  </section>
+  <section id="name-it" hidden>
+    <div class="hint" id="tab-title"></div>
+    <label for="space">Keep it in</label>
+    <select id="space"></select>
+    <label for="alias">Name this artifact</label>
+    <input id="alias" class="mono" placeholder="sprint-status" autocomplete="off">
+    <label for="title">Title</label>
+    <input id="title" autocomplete="off">
+    <div class="row">
+      <button id="save" class="primary">Create link</button>
+      <button id="copy" hidden>Copy link</button>
+    </div>
+    <div id="msg" class="msg" role="status"></div>
+  </section>
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
