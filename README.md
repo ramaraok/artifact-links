@@ -5,6 +5,12 @@ Short links for Claude artifacts that people can read, remember and type.
 | Before | After |
 | --- | --- |
 | `https://claude.ai/artifact/Xk29fQmB7LrT4cVw8sNpZe` | `https://artifact-links.you.workers.dev/sam/q4-budget` |
+| `https://claude.ai/artifact/Rb6hWm3KxPz9TfNd2vGqYs` | `https://artifact-links.you.workers.dev/acme/sprint-status` |
+| `https://claude.ai/artifact/Jt8cLq5VnXw2RgHk7mBzDa` | `https://artifact-links.you.workers.dev/acme/new-hire-guide` |
+| `https://claude.ai/artifact/Fy4pSd9MbKr6WjTx3nCvEh` | `https://artifact-links.you.workers.dev/sales/pricing-calculator` |
+| `https://claude.ai/artifact/Uw7zGk2QhNf5LxPc8tRmJb` | `https://artifact-links.you.workers.dev/sam/kitchen-remodel` |
+
+`sam` is a person's own space. `acme` and `sales` are team spaces that every member can add to.
 
 You run your own copy on Cloudflare's free plan. Nobody else can see your list of names.
 
