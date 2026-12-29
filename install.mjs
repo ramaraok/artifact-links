@@ -1,0 +1,46 @@
+#!/usr/bin/env node
+// The one command:  npx github:ramaraok/artifact-links
+// Copies the project into ./artifact-links and runs the whole setup there. Run it again from the
+// same place to update: names, accounts, tokens and the service's own name are kept.
+import { spawn } from 'node:child_process';
+import { existsSync, realpathSync } from 'node:fs';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PARTS = ['worker', 'extension', 'install.mjs', 'package.json', 'README.md', 'PRIVACY.md', 'LICENSE'];
+const NAME = /("name":\s*")([^"]+)(")/; // the first "name" in wrangler.jsonc is the service's
+
+export async function copyProject(from, to) {
+  const config = join(to, 'worker', 'wrangler.jsonc');
+  const update = existsSync(config);
+  if (existsSync(join(to, '.git'))) throw new Error(`${to} is a Git copy. Update it with: git pull, then npm run setup in its worker folder.`);
+  if (existsSync(to) && !update) throw new Error(`${to} already exists and is not a copy of this project. Run this from another folder.`);
+  const before = update ? await readFile(config, 'utf8') : null;
+
+  await mkdir(to, { recursive: true });
+  for (const part of PARTS) {
+    await cp(join(from, part), join(to, part), { recursive: true, filter: (path) => !/[\\/](node_modules|\.wrangler|\.dev\.vars)$/.test(path.slice(from.length)) });
+  }
+  if (update) {
+    // Another name would create a second, empty service.
+    const fresh = await readFile(config, 'utf8');
+    const kept = fresh.replace(NAME, (all, a, name, c) => a + (NAME.exec(before)?.[2] || name) + c);
+    await writeFile(config, kept);
+    if (kept !== before) await writeFile(join(to, 'worker', 'wrangler.previous.jsonc'), before);
+  }
+  return { update };
+}
+
+async function main() {
+  const to = resolve('artifact-links');
+  const { update } = await copyProject(fileURLToPath(new URL('.', import.meta.url)), to);
+  console.log(update ? `\nUpdated the files in ${to}` : `\nArtifact Links is now in ${to}`);
+  const child = spawn(process.execPath, [join(to, 'worker', 'setup.mjs')], { stdio: 'inherit' });
+  child.on('close', (code) => { process.exitCode = code ?? 1; });
+}
+
+// npx starts this through a link, so compare real paths.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => { console.error('\n' + err.message); process.exitCode = 1; });
+}

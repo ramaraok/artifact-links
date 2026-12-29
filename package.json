@@ -1,0 +1,11 @@
+{
+  "name": "artifact-links",
+  "version": "0.4.0",
+  "description": "Readable short links for Claude artifacts",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "artifact-links": "install.mjs"
+  }
+}
