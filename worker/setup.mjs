@@ -18,8 +18,9 @@ export function serviceAddress(targets) {
   return new URL(/^https?:\/\//.test(found) ? found : 'https://' + found).origin.replace(/^http:/, 'https:');
 }
 
-export async function setup({ install, wrangler, isPublic, request, openPage, pause, say, newToken, waitForEnter }) {
+export async function setup({ extension, install, wrangler, isPublic, request, openPage, pause, say, newToken, waitForEnter }) {
   if (!(await install())) throw new Error('Could not install the tools this needs. The message above says why.');
+  const sayExtension = () => say(`\n   The Chrome extension (optional) is in this folder:\n   ${extension}`);
   const who = await wrangler(['whoami'], { capture: true });
   if (who.code !== 0 || /not authenticated/i.test(who.output)) {
     say('\n1. Sign in to Cloudflare in the browser window that opens. A free account is enough.');
@@ -36,6 +37,7 @@ export async function setup({ install, wrangler, isPublic, request, openPage, pa
   if (secrets.code !== 0) throw new Error('Could not read the secrets of the service:\n' + secrets.output);
   if (/"ADMIN_TOKEN"/.test(secrets.output)) {
     say(`\nAlready set up, and now up to date: ${address}\nThe admin token was left as it is.`);
+    sayExtension();
     return { address, created: false };
   }
 
@@ -65,10 +67,12 @@ export async function setup({ install, wrangler, isPublic, request, openPage, pa
   }
   if (!link) {
     say(`\nThe service is deployed, but its address is not ready yet.\n${byHand}`);
+    sayExtension();
     return { address, created: true, link: null };
   }
   say(`\n5. Ready: ${address}\n   Opening the page where you create your account.`);
   if (!(await openPage(link))) say(`   No browser opened. ${byHand}`);
+  sayExtension();
   return { address, created: true, link };
 }
 
@@ -166,7 +170,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   }
   setup({
-    install, waitForEnter, wrangler: keepConfig(wrangler, join(import.meta.dirname, 'wrangler.jsonc')), isPublic, request, openPage,
+    extension: join(import.meta.dirname, '..', 'extension'), install, waitForEnter, wrangler: keepConfig(wrangler, join(import.meta.dirname, 'wrangler.jsonc')), isPublic, request, openPage,
     pause: (ms) => new Promise((done) => setTimeout(done, ms)),
     say: (text) => console.log(text),
     newToken: () => randomBytes(24).toString('hex'),

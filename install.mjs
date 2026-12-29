@@ -8,7 +8,7 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PARTS = ['worker', 'extension', 'install.mjs', 'package.json', 'README.md', 'PRIVACY.md', 'LICENSE'];
+const PARTS = ['worker', 'extension', 'install.mjs', 'package.json', 'docs', 'README.md', 'PRIVACY.md', 'LICENSE'];
 const NAME = /("name":\s*")([^"]+)(")/; // the first "name" in wrangler.jsonc is the service's
 
 export async function copyProject(from, to) {

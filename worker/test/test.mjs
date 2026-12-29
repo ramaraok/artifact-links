@@ -476,6 +476,7 @@ await test('setup: deploys, sets a token without exposing it, and never replaces
   const run = async ({ signedIn = true, hasToken = false, dnsAfter = 2, deployCode = 0 } = {}) => {
     const seen = { commands: [], said: '', asked: 0, opened: null, input: null, requests: [] };
     const result = await setup({
+      extension: '/here/extension',
       install: async () => true,
       waitForEnter: async () => { seen.pausedBeforeOpening = seen.opened === null; },
       wrangler: async (args, opts = {}) => {
@@ -506,6 +507,7 @@ await test('setup: deploys, sets a token without exposing it, and never replaces
   const slow = await run({ dnsAfter: 999 });
   assert.equal(slow.opened, null);
   assert.match(slow.said, /I run this service/);
+  for (const r of [first, again, slow]) assert.match(r.said, /\/here\/extension/, 'it says where the extension is');
   await assert.rejects(run({ deployCode: 1 }), /did not finish/);
 });
 
@@ -584,6 +586,9 @@ await test('install: copies the project, updates it without losing the service n
     assert.equal((await copyProject(from, to)).update, false);
     for (const name of ['worker/setup.mjs', 'worker/src/index.js', 'extension/manifest.json', 'README.md']) assert.ok(existsSync(join(to, name)), name);
     assert.ok(!existsSync(join(to, 'worker', 'node_modules')) && !existsSync(join(to, 'worker', '.dev.vars')));
+    for (const page of ['README.md', 'PRIVACY.md', 'docs/guide.md', 'docs/troubleshooting.md', 'docs/security.md', 'docs/develop.md']) {
+      for (const [, link] of readFileSync(join(to, page), 'utf8').matchAll(/\]\((?!https?:|#)([^)#]+)/g)) assert.ok(existsSync(join(to, page, '..', link)), page + ' links to ' + link);
+    }
     writeFileSync(config, readFileSync(config, 'utf8').replace('"artifact-links"', '"my-links"').replace('300', '999'));
     assert.equal((await copyProject(from, to)).update, true);
     assert.match(readFileSync(config, 'utf8'), /"name": "my-links"/);
