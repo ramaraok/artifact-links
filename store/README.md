@@ -92,4 +92,4 @@ Reviewers need an account, because the extension does nothing without one. Creat
 
 ## After it is approved
 
-Replace the "Load unpacked" steps in `README.md` and in the guide in `worker/src/page.js` with the store link.
+Replace the "Load unpacked" steps in `docs/guide.md` and in the guide in `worker/src/page.js` with the store link.

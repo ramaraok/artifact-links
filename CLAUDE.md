@@ -14,7 +14,7 @@ Readable short links for Claude artifacts: `https://<service>/<space>/<name>` re
 - `extension/` — Chrome extension (Manifest V3). Omnibox keyword `al` (not `art`: it begins the service address, so Chrome completes that instead), popup to name the open artifact, options page.
 - `install.mjs` + root `package.json` — `npx github:ramaraok/artifact-links`: copies the project into `./artifact-links` and runs setup; again to update.
 - `store/` — Chrome Web Store listing, images and submission notes. `PRIVACY.md` is the policy it links to.
-- `README.md` — deploy and setup steps for a person.
+- `README.md` — one screen: what it is and the setup command. Details go in `docs/` (guide, troubleshooting, security, develop).
 
 ## Commands
 
@@ -52,8 +52,8 @@ npx wrangler deploy
   If a deploy ever writes an id into `wrangler.jsonc`, do not commit it here.
 - A new address must be looked up through public DNS first. Asking the local resolver too early caches "not found" for up to 30 minutes.
 
-## Known limits (see README)
+## Known limits (see docs/security.md)
 
-Tokens only (no passwords, no recovery); any team member can change any team name; rate limits are approximate (a flood over many connections gets past; see README);
+Tokens only (no passwords, no recovery); any team member can change any team name; rate limits are approximate (a flood over many connections gets past; see docs/security.md);
 Workers KV has no transactions, so two simultaneous claims of one handle could collide; a connector added
 by an Owner on a Team or Enterprise Claude plan would share one token, so per-person access there needs OAuth.
