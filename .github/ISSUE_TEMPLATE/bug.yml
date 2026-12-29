@@ -1,0 +1,33 @@
+name: Something is broken
+description: Report a problem
+title: "Bug: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is public. Please do not include tokens, invitation links, or private artifact links or titles.
+        For a security problem, use **Report a vulnerability** on the Security tab instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: Include the exact message if there was one.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - Setup (npm run setup)
+        - Names page
+        - Chrome extension
+        - Claude connector
+        - Opening a short link
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      placeholder: macOS 26, Chrome 159, Node.js 24

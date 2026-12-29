@@ -1,0 +1,42 @@
+name: Feedback
+description: Tell us how it went. Every question except the first is optional.
+title: "Feedback: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is public. Please do not include tokens, invitation links, or private artifact links or titles.
+  - type: textarea
+    id: stuck
+    attributes:
+      label: Where did you get stuck, or what was unclear?
+      description: Setup, the first link, the extension, the connector, teams. "Nowhere" is useful too.
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: How do you use it?
+      options:
+        - Just trying it
+        - On my own
+        - With a small team
+        - In a company
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part do you use most?
+      options:
+        - Names page
+        - Chrome extension
+        - Claude connector
+        - I have not got that far
+  - type: textarea
+    id: missing
+    attributes:
+      label: What is missing?
+  - type: textarea
+    id: company
+    attributes:
+      label: What would your company need before using it?
+      description: For example company sign-in, hosting, support, or a record of changes.
