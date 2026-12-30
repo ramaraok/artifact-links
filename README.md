@@ -12,8 +12,8 @@
 
 `sam` is one person's space. `acme` and `sales` are team spaces, where every member can add links.
 
-Name artifacts on a web page, from Chrome or Edge, or by asking Claude. Share names with a team, and keep the same link when you make a
-new version. You run your own copy on Cloudflare's free plan.
+Name artifacts on a web page, from Chrome or Edge, or by asking Claude. Share names with a team, and point a
+name at a different artifact later without changing the link. You run your own copy on Cloudflare's free plan.
 
 <details>
 <summary>See the names page</summary>
