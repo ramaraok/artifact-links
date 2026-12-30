@@ -49,3 +49,28 @@ jobs:
           }
           & .\artifact-links\.tools\node\node.exe .\artifact-links\worker\test\test.mjs
           exit $LASTEXITCODE
+      - name: Failures explain themselves
+        shell: powershell
+        run: |
+          $script = Get-Content -Raw "$env:GITHUB_WORKSPACE\install.ps1"
+          $good = $env:ARTIFACT_LINKS_ARCHIVE
+          function Expect($folder, $archive, $message) {
+            New-Item -ItemType Directory -Force $folder | Out-Null
+            Set-Location $folder
+            $env:ARTIFACT_LINKS_ARCHIVE = $archive
+            $global:LASTEXITCODE = 0
+            $said = (Invoke-Expression $script 6>&1 | Out-String) -replace '\s+', ' '
+            if ($LASTEXITCODE -ne 1 -or $said -notlike "*$message*") { Write-Host "WRONG for ${message}: $said"; exit 1 }
+            Write-Host "ok  $message"
+          }
+          $t = "$env:RUNNER_TEMP\fail"
+          Expect "$env:SystemRoot\System32" $good 'into the Windows folder'
+          Expect "$t\offline" 'https://nope.invalid/x' 'Check your internet connection'
+          Expect "$t\missing" "$good-missing" 'refused the download'
+          Expect "$t\page" 'https://github.com' 'sent something other than the expected file'
+          New-Item -ItemType Directory -Force "$t\other\artifact-links" | Out-Null
+          Expect "$t\other" $good 'not a copy of this project'
+          New-Item -ItemType Directory -Force "$t\locked" | Out-Null
+          icacls "$t\locked" /deny "${env:USERNAME}:(WD)" | Out-Null
+          Expect "$t\locked" $good 'You cannot create files'
+          exit 0
