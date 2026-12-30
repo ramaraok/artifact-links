@@ -21,7 +21,7 @@ export function serviceAddress(targets) {
 }
 
 export async function setup({ extension, install, wrangler, isPublic, request, openPage, pause, say, newToken, ask }) {
-  if (!(await install())) throw new Error('Could not install the tools this needs. The message above says why.');
+  if (!(await install())) throw new Error('Could not install the Cloudflare tools. The message above says why. Usual causes: no internet connection, a full disk, or a company network that blocks registry.npmjs.org. Fix it, then run this again.');
   const sayExtension = () => say(`\n   The Chrome extension (optional) is in this folder:\n   ${extension}`);
   const who = await wrangler(['whoami'], { capture: true });
   if (who.code !== 0 || /not authenticated/i.test(who.output)) {
@@ -33,19 +33,19 @@ export async function setup({ extension, install, wrangler, isPublic, request, o
       await ask('   Press Enter when both are done. ');
     }
     say('\n   Now approve the sign-in in the browser window that opens.');
-    if ((await wrangler(['login'])).code !== 0) throw new Error('Cloudflare sign-in did not finish. Run this again to retry.');
+    if ((await wrangler(['login'])).code !== 0) throw new Error('Cloudflare sign-in did not finish. It waits about two minutes for you to approve in the browser. Run this again to retry.');
   } else say('\n1. Already signed in to Cloudflare.');
 
   say('\n2. Deploying. If you are asked for a workers.dev subdomain, pick something short: it is part of every link.');
   const deployed = await wrangler(['deploy']);
-  if (deployed.code !== 0) throw new Error('The deploy did not finish. The message above says why. Fix it, then run this again.');
+  if (deployed.code !== 0) throw new Error('The deploy did not finish. The message above says why. If your Cloudflare account is new, first confirm your email address with the email Cloudflare sent. Then run this again.');
   const address = serviceAddress(deployed.targets);
   if (!address) throw new Error('Deployed, but Cloudflare gave no address. Check workers_dev in wrangler.jsonc.');
 
   const secrets = await wrangler(['secret', 'list'], { capture: true });
   if (secrets.code !== 0) throw new Error('Could not read the secrets of the service:\n' + secrets.output);
   if (/"ADMIN_TOKEN"/.test(secrets.output)) {
-    say(`\nAlready set up, and now up to date: ${address}\nThe admin token was left as it is.`);
+    say(`\nAlready set up, and now up to date: ${address}\nThe admin token was left as it is.\nNo account there yet? Open that address, choose "I run this service", and enter the admin token.`);
     sayExtension();
     return { address, created: false };
   }
@@ -184,5 +184,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     pause: (ms) => new Promise((done) => setTimeout(done, ms)),
     say: (text) => console.log(text),
     newToken: () => randomBytes(24).toString('hex'),
-  }).catch((err) => { console.error('\n' + err.message); process.exitCode = 1; });
+  }).catch((err) => {
+    console.error('\n' + (err.name === 'AbortError' ? 'Stopped. Run the same command again to continue.' : err.message));
+    process.exitCode = 1;
+  });
 }

@@ -1,12 +1,13 @@
 // Runs the Worker's fetch handler against an in-memory KV. No network, no Cloudflare account.
 //   node test/test.mjs
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { keepConfig, serviceAddress, setup } from '../setup.mjs';
-import { copyProject } from '../../install.mjs';
+import { copyProject, plainError } from '../../install.mjs';
 import worker, { visitorKey } from '../src/index.js';
 
 class MemoryKV {
@@ -600,6 +601,12 @@ await test('install: copies the project, updates it without losing the service n
     assert.match(readFileSync(join(to, 'worker', 'wrangler.previous.jsonc'), 'utf8'), /999/, 'changed settings can be found again');
     mkdirSync(join(dir, 'new', '.tools'), { recursive: true });
     assert.equal((await copyProject(from, join(dir, 'new'))).update, false, 'a folder that only holds the downloaded Node.js is fine');
+    mkdirSync(join(dir, 'cut', 'worker'), { recursive: true });
+    writeFileSync(join(dir, 'cut', 'worker', 'wrangler.jsonc'), readFileSync(join(from, 'worker', 'wrangler.jsonc')));
+    await copyProject(from, join(dir, 'cut'));
+    assert.ok(existsSync(join(dir, 'cut', 'extension', 'manifest.json')), 'a copy that was cut off is completed by running it again');
+    assert.match(plainError({ code: 'ENOSPC', message: 'raw' }), /disk is full/);
+    assert.match(plainError({ code: 'EACCES', path: '/x', message: 'raw' }), /Could not write \/x/);
     mkdirSync(join(dir, 'other'));
     writeFileSync(join(dir, 'other', 'notes.txt'), 'mine');
     await assert.rejects(copyProject(from, join(dir, 'other')), /not a copy of this project/);
@@ -616,10 +623,57 @@ await test('install scripts: plain ASCII, no administrator rights, and downloads
   for (const name of ['install.sh', 'install.ps1']) {
     const script = readFileSync(join(import.meta.dirname, '..', '..', name), 'utf8');
     assert.ok(/^[\x00-\x7f]*$/.test(script), name + ' is plain ASCII');
-    assert.ok(!/sudo|RunAs|SetEnvironmentVariable|\.(zshrc|bashrc|profile)/i.test(script), name + ' changes nothing outside its folder');
+    assert.ok(!/\bsudo +[a-z-]|RunAs|SetEnvironmentVariable|\.(zshrc|bashrc|profile)/i.test(script), name + ' changes nothing outside its folder');
     const hosts = new Set([...script.matchAll(/https?:\/\/[^/\s'"]+/g)].map(([url]) => url));
     assert.deepEqual([...hosts].sort(), ['https://codeload.github.com', 'https://nodejs.org', 'https://raw.githubusercontent.com']);
     assert.match(script, /SHASUMS256/, name + ' checks the Node.js download');
+  }
+});
+
+if (process.platform !== 'win32') await test('install.sh: every failure says what happened and what to do, and leaves nothing behind', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'artifact-links-test-'));
+  const script = readFileSync(join(import.meta.dirname, '..', '..', 'install.sh'));
+  // Programs named here replace the real ones. There is no network: curl is always a stand-in.
+  const run = async (name, programs, { env = {}, prepare } = {}) => {
+    const bin = join(root, name, 'bin'), here = join(root, name, 'here'), temp = join(root, name, 'temp');
+    for (const dir of [bin, here, temp]) mkdirSync(dir, { recursive: true });
+    const all = { curl: 'exit 99', node: 'exit 1', npm: '', npx: '', uname: '[ "$1" = -m ] && echo x86_64 || echo Linux', ldd: 'echo glibc', df: 'printf "x\\nd 1 1 99999999 1 /\\n"', ...programs };
+    for (const [file, body] of Object.entries(all)) writeFileSync(join(bin, file), '#!/bin/sh\n' + body + '\n', { mode: 0o755 });
+    await prepare?.(here);
+    const { SUDO_USER, ...rest } = process.env;
+    const r = spawnSync('/bin/sh', { cwd: here, input: script, encoding: 'utf8', env: { ...rest, PATH: bin + ':/usr/bin:/bin', TMPDIR: temp, ARTIFACT_LINKS_FILES_ONLY: '1', ...env } });
+    assert.equal(r.status, 1, name + ': ' + r.stdout + r.stderr);
+    assert.ok(!/^(tar|gzip|curl|mkdir|sh|\/bin\/sh):/m.test(r.stderr), name + ' shows no raw errors: ' + r.stderr);
+    assert.deepEqual(readdirSync(temp), [], name + ' cleans up');
+    return r.stderr;
+  };
+  // Saves the project as GitHub would, then fails or misbehaves for nodejs.org.
+  const save = 'while [ "$1" != -o ]; do case $1 in https:*) url=$1;; esac; shift; done; out=$2; ';
+  const project = join(root, 'project.tar.gz');
+  mkdirSync(join(root, 'p', 'x'), { recursive: true });
+  spawnSync('tar', ['-czf', project, '-C', join(root, 'p'), 'x']);
+  const github = save + `case $url in *github*) cp ${project} "$out"; exit 0;; esac; `;
+  try {
+    assert.match(await run('offline', { curl: 'exit 6' }), /Could not reach github\.com.*internet connection/);
+    assert.match(await run('refused', { curl: 'exit 22' }), /github\.com refused.*IT team/);
+    assert.match(await run('slow', { curl: 'exit 28' }), /too slowly/);
+    assert.match(await run('certificate', { curl: 'exit 60' }), /secure connection.*date and time/);
+    assert.match(await run('other', { curl: 'echo "curl: (92) odd" >&2; exit 92' }), /did not finish.*Details: curl: \(92\) odd/);
+    assert.match(await run('page', { curl: save + 'echo "<html>" > "$out"' }), /something other than the expected file/);
+    assert.match(await run('nodejs-offline', { curl: github + 'exit 7' }), /Could not reach nodejs\.org/);
+    assert.match(await run('nodejs-page', { curl: github + 'echo "<html>" > "$out"' }), /nodejs\.org sent no Node\.js/);
+    assert.match(await run('damaged', { curl: github + 'echo "0000  node-v24.0.0-linux-x64.tar.gz" > "$out"' }), /damaged, so it was not used/);
+    assert.match(await run('old-mac', { curl: github, uname: 'echo Darwin', sw_vers: 'echo 12.7.6' }), /macOS 13\.5 or newer. This Mac has 12\.7\.6/);
+    assert.match(await run('musl', { curl: github, ldd: 'echo "musl libc" >&2; exit 1' }), /package manager/);
+    assert.match(await run('processor', { curl: github, uname: '[ "$1" = -m ] && echo riscv64 || echo Linux' }), /processor/);
+    assert.match(await run('git-bash', { uname: 'echo MINGW64_NT-10.0' }), /PowerShell/);
+    assert.match(await run('full-disk', { df: 'printf "x\\nd 1 1 102400 1 /\\n"' }), /only 100 MB is free/);
+    assert.match(await run('sudo', {}, { env: { SUDO_USER: 'sam' } }), /without sudo/);
+    assert.match(await run('other-folder', {}, { prepare: (here) => mkdirSync(join(here, 'artifact-links')) }), /not a copy of this project/);
+    if (process.getuid() !== 0) assert.match(await run('read-only', {}, { prepare: (here) => chmodSync(here, 0o555) }), /cannot create files/);
+  } finally {
+    if (existsSync(join(root, 'read-only', 'here'))) chmodSync(join(root, 'read-only', 'here'), 0o755);
+    rmSync(root, { recursive: true });
   }
 });
 

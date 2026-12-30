@@ -16,7 +16,10 @@ Create links on a web page, from Chrome, or by asking Claude. You run your own c
 
 ## Set up
 
-Nothing to install first. On **macOS or Linux**, run this in a terminal:
+**What you need:** macOS 13.5 or newer, Windows 10 or 11, or Linux, plus about 600 MB of free space, and an internet connection. You do not
+need Homebrew, Node.js or Git.
+
+On **macOS or Linux**, run this in a terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ramaraok/artifact-links/main/install.sh | sh

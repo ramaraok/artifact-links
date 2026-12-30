@@ -8,7 +8,7 @@ Readable short links for Claude artifacts: `https://<service>/<space>/<name>` re
 - `worker/` — Cloudflare Worker (plain JavaScript modules, no build step, no runtime dependencies).
   - `src/index.js` — router, accounts, spaces (personal and team), invitations, names API, MCP endpoint, redirect.
   - `src/page.js` — the names page served at `/`, one HTML string.
-  - `test/test.mjs` — 35 tests: the fetch handler against an in-memory KV, the page and extension scripts, and setup.
+  - `test/test.mjs` — 36 tests: the fetch handler against an in-memory KV, the page and extension scripts, and setup.
   - `setup.mjs` — one-command setup for a new copy (`npm run setup`).
   - `wrangler.jsonc` — KV binding `NAMES`, rate limits `VISITOR_LIMIT` (300/min per address) and `PERSON_LIMIT` (120/min per account). Secret: `ADMIN_TOKEN`.
 - `extension/` — Chrome extension (Manifest V3). Omnibox keyword `al` (not `art`: it begins the service address, so Chrome completes that instead), popup to name the open artifact, options page.
