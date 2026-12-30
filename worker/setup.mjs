@@ -11,6 +11,9 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 
+// Cloudflare's error codes
+const EMAIL_NOT_CONFIRMED = 10034;
+const STORAGE_EXISTS = 10014;
 const SIGN_UP = 'https://dash.cloudflare.com/sign-up';
 
 export function serviceAddress(targets) {
@@ -20,7 +23,7 @@ export function serviceAddress(targets) {
   return new URL(/^https?:\/\//.test(found) ? found : 'https://' + found).origin.replace(/^http:/, 'https:');
 }
 
-export async function setup({ extension, install, wrangler, isPublic, request, openPage, pause, say, newToken, ask }) {
+export async function setup({ extension, install, wrangler, isPublic, request, openPage, pause, say, newToken, ask, useStorage }) {
   if (!(await install())) throw new Error('Could not install the Cloudflare tools. The message above says why. Usual causes: no internet connection, a full disk, or a company network that blocks registry.npmjs.org. Fix it, then run this again.');
   const sayExtension = () => say(`\n   To add the Chrome extension (recommended): open chrome://extensions, turn on Developer mode,\n   choose Load unpacked, and pick this folder:\n   ${extension}\n   Then follow step 3 of Getting started on your names page.`);
   const who = await wrangler(['whoami'], { capture: true });
@@ -37,8 +40,22 @@ export async function setup({ extension, install, wrangler, isPublic, request, o
   } else say('\n1. Already signed in to Cloudflare.');
 
   say('\n2. Deploying. If you are asked for a workers.dev subdomain, pick something short: it is part of every link.');
-  const deployed = await wrangler(['deploy']);
-  if (deployed.code !== 0) throw new Error('The deploy did not finish. The message above says why. If your Cloudflare account is new, first confirm your email address with the email Cloudflare sent. Then run this again.');
+  let deployed = await wrangler(['deploy']);
+  let reconnected = false;
+  for (let tries = 0; deployed.code !== 0 && tries < 6; tries++) {
+    if (deployed.error === EMAIL_NOT_CONFIRMED) {
+      say('\n   Almost there. Cloudflare needs you to confirm your email address first.\n   Open the email from Cloudflare and choose the link in it. No email? Check spam, or send it again from https://dash.cloudflare.com/profile');
+      await ask('   Press Enter when it is confirmed, and setup carries on. ');
+    } else if (deployed.error === STORAGE_EXISTS && !reconnected) {
+      // An earlier try created the storage and then stopped.
+      reconnected = await useStorage();
+      if (!reconnected) break;
+      say('\n   The storage from an earlier try is already there. Using it.');
+    } else break;
+    deployed = await wrangler(['deploy']);
+  }
+  if (deployed.error === EMAIL_NOT_CONFIRMED && deployed.code !== 0) throw new Error('Cloudflare still says your email address is not confirmed. Confirm it, then run the same command again. It carries on from here.');
+  if (deployed.code !== 0) throw new Error('The deploy did not finish. The message above says why. Fix it, then run the same command again.');
   const address = serviceAddress(deployed.targets);
   if (!address) throw new Error('Deployed, but Cloudflare gave no address. Check workers_dev in wrangler.jsonc.');
 
@@ -89,13 +106,28 @@ export async function setup({ extension, install, wrangler, isPublic, request, o
 // so put the file back: otherwise the next `git pull` could stop on a changed file.
 // After a failed deploy the id is kept, because then it is the only record of the storage.
 export function keepConfig(command, file) {
+  let before; // from the first try: a later one may start with the id already in the file
   return async (args, options) => {
     if (args[0] !== 'deploy') return command(args, options);
-    const before = await readFile(file, 'utf8');
+    before ??= await readFile(file, 'utf8');
     const result = await command(args, options);
     if (result.code === 0 && (await readFile(file, 'utf8')) !== before) await writeFile(file, before);
     return result;
   };
+}
+
+// Finds the storage that an earlier deploy created for this service and writes its id into the config.
+export async function connectStorage(command, file) {
+  const config = await readFile(file, 'utf8');
+  const title = /"name":\s*"([^"]+)"/.exec(config)[1] + '-names'; // the name Wrangler gives it
+  const list = await command(['kv', 'namespace', 'list'], { capture: true });
+  let found;
+  try { found = JSON.parse(list.output.slice(list.output.indexOf('['), list.output.lastIndexOf(']') + 1)).find((n) => n.title === title); } catch { return false; }
+  if (!/^[0-9a-f]{32}$/.test(found?.id)) return false;
+  const connected = config.replace(/\{ "binding": "NAMES" \}/, `{ "binding": "NAMES", "id": "${found.id}" }`);
+  if (connected === config) return false;
+  await writeFile(file, connected);
+  return true;
 }
 
 // ---------- the real thing ----------
@@ -109,6 +141,8 @@ function install() {
     child.on('close', (code) => resolve(code === 0));
   });
 }
+
+const errorCode = (message) => Number(/\[code: (\d+)\]/.exec(message)?.[1]) || (/KV Namespace .* already exists/.test(message) ? STORAGE_EXISTS : undefined);
 
 async function ask(question) {
   if (!process.stdin.isTTY) return '';
@@ -138,8 +172,9 @@ async function wrangler(args, { capture = false, input } = {}) {
       child.on('error', reject);
       child.on('close', async (code) => {
         const lines = await readFile(report, 'utf8').catch(() => '');
-        const entry = lines.split('\n').filter(Boolean).map((l) => JSON.parse(l)).find((e) => e.type === 'deploy');
-        resolve({ code, output, targets: entry?.targets });
+        const entries = lines.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+        const failed = entries.find((e) => e.type === 'command-failed');
+        resolve({ code, output, targets: entries.find((e) => e.type === 'deploy')?.targets, error: Number(failed?.code) || errorCode(failed?.message) });
       });
     });
   } finally {
@@ -179,8 +214,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(`This needs Node.js 22.19 or newer. You have ${process.versions.node}. The setup command in README.md brings its own copy. Or update Node.js from https://nodejs.org, then run this again.`);
     process.exit(1);
   }
+  const CONFIG = join(import.meta.dirname, 'wrangler.jsonc');
   setup({
-    extension: join(import.meta.dirname, '..', 'extension'), install, ask, wrangler: keepConfig(wrangler, join(import.meta.dirname, 'wrangler.jsonc')), isPublic, request, openPage,
+    extension: join(import.meta.dirname, '..', 'extension'), install, ask, wrangler: keepConfig(wrangler, CONFIG), useStorage: () => connectStorage(wrangler, CONFIG), isPublic, request, openPage,
     pause: (ms) => new Promise((done) => setTimeout(done, ms)),
     say: (text) => console.log(text),
     newToken: () => randomBytes(24).toString('hex'),
