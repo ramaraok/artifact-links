@@ -25,7 +25,7 @@ export function serviceAddress(targets) {
 
 export async function setup({ extension, install, wrangler, isPublic, request, openPage, pause, say, newToken, ask, useStorage }) {
   if (!(await install())) throw new Error('Could not install the Cloudflare tools. The message above says why. Usual causes: no internet connection, a full disk, or a company network that blocks registry.npmjs.org. Fix it, then run this again.');
-  const sayExtension = () => say(`\n   To add the Chrome extension (recommended): open chrome://extensions, turn on Developer mode,\n   choose Load unpacked, and pick this folder:\n   ${extension}\n   Then follow step 3 of Getting started on your names page.`);
+  const sayExtension = () => say(`\n   To add the extension to Chrome or Edge (recommended): open chrome://extensions or edge://extensions,\n   turn on Developer mode, choose Load unpacked, and pick this folder:\n   ${extension}\n   Then follow step 3 of Getting started on your names page.`);
   const who = await wrangler(['whoami'], { capture: true });
   if (who.code !== 0 || /not authenticated/i.test(who.output)) {
     // Signing up first: the sign-in below waits only a short time, and Cloudflare emails new accounts an address to confirm.
