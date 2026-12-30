@@ -11,6 +11,7 @@
 | You lost your personal token | If you are still signed in somewhere, use **Account and service**, then **Replace my token**. Otherwise you need a new invitation and a new handle. |
 | You lost the admin token | In Cloudflare, open **Workers & Pages**, your service, **Settings**, then **Variables and Secrets**. Give `ADMIN_TOKEN` a new long random value and choose **Deploy**. |
 | Setup cannot download, or reports a certificate or `403` error | A company network or security tool may be blocking it. Setup needs `github.com`, `githubusercontent.com`, `nodejs.org`, `registry.npmjs.org` and `cloudflare.com`. Ask your IT team, or use another computer. |
+| Setup stopped half way | Run the same command again from the same place. It picks up where it stopped and never replaces your admin token. |
 | The deploy asks you to verify your email | Open the email from Cloudflare, confirm your address, then run the setup command again. |
 
 Still stuck? [Tell us what happened](https://github.com/ramaraok/artifact-links/issues/new/choose).

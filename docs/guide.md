@@ -76,7 +76,7 @@ Everything goes into the `artifact-links` folder, in the place where you ran the
 | [Node.js](https://nodejs.org) 24, which includes npm (about 200 MB) | nodejs.org, checked against its published checksum | Only if you do not have Node.js 22.19 or newer. It goes in `artifact-links/.tools`. |
 | [Wrangler](https://developers.cloudflare.com/workers/wrangler/), Cloudflare's own tool, and the packages it needs | npm | Always. It goes in `artifact-links/worker/node_modules`. |
 
-Git is not needed. Setup asks for no administrator rights and does not change your PATH or a Node.js you already have. Outside
+Homebrew and Git are not needed. Setup asks for no administrator rights and does not change your PATH or a Node.js you already have. Outside
 the folder, npm keeps its usual download cache, and Wrangler keeps your Cloudflare sign-in and its logs in your user folder.
 
 A **Cloudflare account** is the one thing setup cannot create for you. It opens the sign-up page and waits while you
