@@ -11,7 +11,7 @@ Readable short links for Claude artifacts: `https://<service>/<space>/<name>` re
   - `test/test.mjs` — 36 tests: the fetch handler against an in-memory KV, the page and extension scripts, and setup.
   - `setup.mjs` — one-command setup for a new copy (`npm run setup`).
   - `wrangler.jsonc` — KV binding `NAMES`, rate limits `VISITOR_LIMIT` (300/min per address) and `PERSON_LIMIT` (120/min per account). Secret: `ADMIN_TOKEN`.
-- `extension/` — Chrome extension (Manifest V3). Omnibox keyword `al` (not `art`: it begins the service address, so Chrome completes that instead), popup to name the open artifact, options page.
+- `extension/` — extension for Chrome and Edge (Manifest V3, tried in both). Omnibox keyword `al` (not `art`: it begins the service address, so Chrome completes that instead), popup to name the open artifact, options page.
 - `install.sh` (macOS, Linux; POSIX sh) and `install.ps1` (Windows; must run in PowerShell 5.1, plain ASCII) — the one command. Need no Node.js or Git:
   they download the project, put Node.js in `artifact-links/.tools` if none is recent enough, and run `install.mjs`. No admin rights, no PATH changes.
   `ARTIFACT_LINKS_ARCHIVE` (another project archive) and `ARTIFACT_LINKS_FILES_ONLY=1` (stop before setup) are for testing them.

@@ -12,7 +12,7 @@ npm run dev                      # http://localhost:8787
 | Folder | What it is |
 | --- | --- |
 | `worker/` | The Cloudflare Worker: redirect, API, names page and connector. Plain JavaScript with no runtime dependencies. |
-| `extension/` | The Chrome extension (Manifest V3) |
+| `extension/` | The extension for Chrome and Edge (Manifest V3) |
 
 Changing your own copy? Run `npm test`, and keep the rules in [CLAUDE.md](https://github.com/ramaraok/artifact-links/blob/main/CLAUDE.md).
 
