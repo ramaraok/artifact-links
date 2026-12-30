@@ -11,6 +11,8 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 
+const SIGN_UP = 'https://dash.cloudflare.com/sign-up';
+
 export function serviceAddress(targets) {
   const list = (targets || []).map((t) => String(t).split(' ')[0]).filter(Boolean);
   const found = list.find((t) => t.includes('.workers.dev')) || list[0];
@@ -18,12 +20,19 @@ export function serviceAddress(targets) {
   return new URL(/^https?:\/\//.test(found) ? found : 'https://' + found).origin.replace(/^http:/, 'https:');
 }
 
-export async function setup({ extension, install, wrangler, isPublic, request, openPage, pause, say, newToken, waitForEnter }) {
+export async function setup({ extension, install, wrangler, isPublic, request, openPage, pause, say, newToken, ask }) {
   if (!(await install())) throw new Error('Could not install the tools this needs. The message above says why.');
   const sayExtension = () => say(`\n   The Chrome extension (optional) is in this folder:\n   ${extension}`);
   const who = await wrangler(['whoami'], { capture: true });
   if (who.code !== 0 || /not authenticated/i.test(who.output)) {
-    say('\n1. Sign in to Cloudflare in the browser window that opens. A free account is enough.');
+    // Signing up first: the sign-in below waits only a short time, and Cloudflare emails new accounts an address to confirm.
+    const answer = await ask('\n1. Your links run on your own Cloudflare account. The free plan is enough.\n   Press Enter if you have an account, or type n and Enter to create one: ');
+    if (/^no?$/i.test(answer.trim())) {
+      const opened = await openPage(SIGN_UP);
+      say(`\n   ${opened ? 'Sign up on the page that opened' : 'Sign up at ' + SIGN_UP}, then open the email from Cloudflare and confirm your address.`);
+      await ask('   Press Enter when both are done. ');
+    }
+    say('\n   Now approve the sign-in in the browser window that opens.');
     if ((await wrangler(['login'])).code !== 0) throw new Error('Cloudflare sign-in did not finish. Run this again to retry.');
   } else say('\n1. Already signed in to Cloudflare.');
 
@@ -47,7 +56,7 @@ export async function setup({ extension, install, wrangler, isPublic, request, o
   if (put.code !== 0) throw new Error('Could not set the admin token:\n' + put.output);
   say(`\n3. SAVE THIS ADMIN TOKEN NOW, in a password manager. It is not shown again.\n   You need it only to invite people to the service.\n\n   ${admin}\n`);
   // The browser opens next and would cover the token.
-  await waitForEnter('   Press Enter when you have saved it. ');
+  await ask('   Press Enter when you have saved it. ');
 
   say('\n4. Waiting for the new address to work. This can take a few minutes...');
   const byHand = `Open ${address} in a few minutes, choose "I run this service", and enter the admin token.`;
@@ -95,17 +104,18 @@ export function keepConfig(command, file) {
 function install() {
   console.log('Checking the Cloudflare tools...');
   return new Promise((resolve) => {
-    const child = spawn('npm', ['install', '--no-fund', '--no-audit', '--loglevel=error'], { cwd: import.meta.dirname, shell: process.platform === 'win32', stdio: 'inherit' });
+    const child = spawn('npm', ['install', '--no-fund', '--no-audit', '--no-update-notifier', '--loglevel=error'], { cwd: import.meta.dirname, shell: process.platform === 'win32', stdio: 'inherit' });
     child.on('error', () => resolve(false));
     child.on('close', (code) => resolve(code === 0));
   });
 }
 
-async function waitForEnter(question) {
-  if (!process.stdin.isTTY) return;
+async function ask(question) {
+  if (!process.stdin.isTTY) return '';
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
-  await terminal.question(question);
+  const answer = await terminal.question(question);
   terminal.close();
+  return answer;
 }
 
 async function wrangler(args, { capture = false, input } = {}) {
@@ -166,11 +176,11 @@ function openPage(url) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [major, minor] = process.versions.node.split('.').map(Number);
   if (major < 22 || (major === 22 && minor < 19)) {
-    console.error(`This needs Node.js 22.19 or newer. You have ${process.versions.node}. Get it from https://nodejs.org, then run this again.`);
+    console.error(`This needs Node.js 22.19 or newer. You have ${process.versions.node}. The setup command in README.md brings its own copy. Or update Node.js from https://nodejs.org, then run this again.`);
     process.exit(1);
   }
   setup({
-    extension: join(import.meta.dirname, '..', 'extension'), install, waitForEnter, wrangler: keepConfig(wrangler, join(import.meta.dirname, 'wrangler.jsonc')), isPublic, request, openPage,
+    extension: join(import.meta.dirname, '..', 'extension'), install, ask, wrangler: keepConfig(wrangler, join(import.meta.dirname, 'wrangler.jsonc')), isPublic, request, openPage,
     pause: (ms) => new Promise((done) => setTimeout(done, ms)),
     say: (text) => console.log(text),
     newToken: () => randomBytes(24).toString('hex'),
