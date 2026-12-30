@@ -7,7 +7,9 @@ The names page shows most of this under **Getting started**. This page is for re
 - [Chrome extension](#chrome-extension)
 - [Claude connector](#claude-connector)
 - [Updating your copy](#updating-your-copy)
-- [Setting up without Git](#setting-up-without-git)
+- [What setup installs](#what-setup-installs)
+- [Other ways to set up](#other-ways-to-set-up)
+- [Removing everything](#removing-everything)
 
 ## Invited by someone
 
@@ -64,6 +66,35 @@ instead, run `git pull`, then `npm run setup` in `worker/`.
 
 A change can take a minute to appear on your service.
 
-## Setting up without Git
+## What setup installs
 
-On [GitHub](https://github.com/ramaraok/artifact-links) choose **Code**, then **Download ZIP**. Unzip it and run `npm run setup` in its `worker` folder.
+Everything goes into the `artifact-links` folder, in the place where you ran the command:
+
+| What | Where from | When |
+| --- | --- | --- |
+| This project | GitHub | Always |
+| [Node.js](https://nodejs.org) 24, which includes npm (about 200 MB) | nodejs.org, checked against its published checksum | Only if you do not have Node.js 22.19 or newer. It goes in `artifact-links/.tools`. |
+| [Wrangler](https://developers.cloudflare.com/workers/wrangler/), Cloudflare's own tool, and the packages it needs | npm | Always. It goes in `artifact-links/worker/node_modules`. |
+
+Git is not needed. Setup asks for no administrator rights and does not change your PATH or a Node.js you already have. Outside
+the folder, npm keeps its usual download cache, and Wrangler keeps your Cloudflare sign-in and its logs in your user folder.
+
+A **Cloudflare account** is the one thing setup cannot create for you. It opens the sign-up page and waits while you
+sign up and confirm your email.
+
+You can read the scripts before you run them: [install.sh](../install.sh) for macOS and Linux, [install.ps1](../install.ps1) for Windows.
+
+**On a work computer,** check your company's rules first. Setup downloads and runs software, and your links are stored in
+your own Cloudflare account. If the computer blocks it, ask your IT team, or run setup on a personal computer. The names page then
+works in any browser, with nothing to install.
+
+## Other ways to set up
+
+- **With Node.js 22.19 or newer and Git:** `npx github:ramaraok/artifact-links` does the same.
+- **From a ZIP file, with Node.js:** on [GitHub](https://github.com/ramaraok/artifact-links) choose **Code**, then **Download ZIP**.
+  Unzip it and run `npm run setup` in its `worker` folder.
+
+## Removing everything
+
+Delete the `artifact-links` folder to remove the project and its copy of Node.js. Your service keeps running until you delete it
+in Cloudflare, under **Workers & Pages**. Deleting it there breaks every link you have shared.
