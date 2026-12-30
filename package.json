@@ -1,6 +1,6 @@
 {
   "name": "artifact-links",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Readable short links for Claude artifacts",
   "license": "MIT",
   "private": true,

@@ -12,7 +12,7 @@
 
 `sam` is one person's space. `acme` and `sales` are team spaces, where every member can add links.
 
-Name artifacts on a web page, from Chrome, or by asking Claude. Share names with a team, and keep the same link when you make a
+Name artifacts on a web page, from Chrome or Edge, or by asking Claude. Share names with a team, and keep the same link when you make a
 new version. You run your own copy on Cloudflare's free plan.
 
 <details>
@@ -44,12 +44,22 @@ Setup installs what it needs and stops only for you to:
 
 Your names page then opens, and you can create your first link.
 
-**Add the Chrome extension (recommended)** to open links by typing `al` in the address bar. Your links also work without it.
-Setup downloads it, but Chrome lets only you add it:
+**Add the extension to Chrome or Edge (recommended)** to open links by typing `al` in the address bar. Your links also work without it.
+Setup downloads it, but only you can add it to your browser:
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
+1. Open `chrome://extensions`, or `edge://extensions` in Edge, and turn on **Developer mode**.
 2. Choose **Load unpacked** and pick the `extension` folder inside `artifact-links`.
 3. On your names page, open **Getting started**, choose **Copy setup code** in step 3, and paste it into the settings page that opened.
+
+**Add the connector to Claude (optional)** to create and find links by asking in a chat:
+
+1. In Claude, open **Settings**, **Connectors**, then **Add custom connector**.
+2. Name it `Artifact Links` and enter `https://<your service address>/mcp`.
+3. For the sign-in method choose **API key**, then **Authorization: Bearer**, and paste your personal token (it starts with `al_`).
+4. In a new chat, say: "Use Artifact Links to list my short names."
+
+On a Claude Team or Enterprise plan, [read this first](docs/guide.md#claude-connector). If your company has turned off custom connectors,
+everything else still works.
 
 To update, run the setup command again from the same place.
 
@@ -80,7 +90,7 @@ It works on macOS 13.5 or newer, Windows 10 and 11, and Linux.
 
 ## More
 
-- [User guide](docs/guide.md): teams, the Chrome extension, the Claude connector, updating
+- [User guide](docs/guide.md): teams, the browser extension, the Claude connector, updating
 - [If something does not work](docs/troubleshooting.md)
 - [Security and known limits](docs/security.md)
 - [Develop](docs/develop.md)

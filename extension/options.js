@@ -4,8 +4,11 @@ const say = (text, kind) => { $('msg').textContent = text || ''; $('msg').classN
 (async () => {
   const s = await getSettings();
   $('serviceUrl').value = s.serviceUrl; $('token').value = s.token;
-  if (isConfigured(s)) { $('connected').textContent = 'Connected to ' + new URL(s.serviceUrl).host + '. Paste a new code to change it.'; $('connected').hidden = false; }
+  if (isConfigured(s)) showDone('You are connected to ' + new URL(s.serviceUrl).host + '.');
 })();
+
+function showDone(text) { $('connected').textContent = text; $('done').hidden = false; $('form').hidden = true; }
+$('change').addEventListener('click', () => { $('done').hidden = true; $('form').hidden = false; say(''); $('code').focus(); });
 
 // Nothing is saved until the service has accepted the token.
 async function connect(candidate) {
@@ -17,8 +20,9 @@ async function connect(candidate) {
     if (r.status === 429) { say(r.body.error || 'Too many requests. Wait a minute and try again.', 'bad'); return; }
     if (r.status !== 200 || !r.body.user) { say('That address did not answer like an Artifact Links service. Nothing was saved.', 'bad'); return; }
     await chrome.storage.local.set(candidate);
-    $('code').value = ''; $('serviceUrl').value = candidate.serviceUrl; $('token').value = candidate.token; $('connected').hidden = true;
-    say(`Connected to ${host} as ${r.body.user.name} (${r.body.user.handle}). Type "al" in the address bar, press Tab, then part of a name.`, 'good');
+    $('code').value = ''; $('serviceUrl').value = candidate.serviceUrl; $('token').value = candidate.token;
+    say('');
+    showDone(`You are connected to ${host} as ${r.body.user.name} (${r.body.user.handle}).`);
   } catch (e) { say('Could not reach ' + host + '. Nothing was saved.', 'bad'); }
 }
 

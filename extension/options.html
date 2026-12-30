@@ -7,8 +7,17 @@
 </head>
 <body class="options">
   <h1>Connect Artifact Links</h1>
-  <p id="connected" hidden></p>
-  <p>On your names page, open <b>Getting started</b>, then <b>Open names from the Chrome address bar</b>, and choose <b>Copy setup code</b>. Paste it here.</p>
+  <div id="done" role="status" hidden>
+    <p class="msg good" id="connected"></p>
+    <p>You can close this tab.</p>
+    <ul>
+      <li><b>Name an artifact:</b> open it on its own page in Claude, click the Artifact Links icon in the toolbar, type a name and choose <b>Create link</b>. If you cannot see the icon, look under the puzzle piece.</li>
+      <li><b>Open it by name:</b> type <b class="mono">al</b> in the address bar, press Tab, type part of the name and press Enter.</li>
+    </ul>
+    <div class="row"><button id="change">Connect to another service</button></div>
+  </div>
+  <div id="form">
+  <p>On your names page, open <b>Getting started</b>, go to the extension step, and choose <b>Copy setup code</b>. Paste it here.</p>
   <label for="code">Setup code</label>
   <input id="code" type="password" autocomplete="off" placeholder="al-setup|...">
   <p class="hint">The code contains your personal token, so treat it like a password. Only paste a code you copied yourself.</p>
@@ -24,6 +33,7 @@
     <div class="row"><button id="save" class="primary">Save and test</button></div>
   </details>
   <p class="hint">No account yet? Artifact Links needs a service to connect to: your own copy, or one you were invited to. <a href="https://github.com/ramaraok/artifact-links" target="_blank" rel="noopener">How to get started</a></p>
+  </div>
   <script src="shared.js"></script>
   <script src="options.js"></script>
 </body>

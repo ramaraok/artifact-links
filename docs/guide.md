@@ -4,7 +4,7 @@ The names page shows most of this under **Getting started**. This page is for re
 
 - [Invited by someone](#invited-by-someone)
 - [Teams and invitations](#teams-and-invitations)
-- [Chrome extension](#chrome-extension)
+- [Browser extension](#browser-extension)
 - [Claude connector](#claude-connector)
 - [Updating your copy](#updating-your-copy)
 - [What setup installs](#what-setup-installs)
@@ -34,13 +34,16 @@ can invite and remove people.
 To invite one person to the service without adding them to a team, use **Account and service**, then **Invite a new person**.
 That needs the admin token, and the link works once.
 
-## Chrome extension
+## Browser extension
+
+It works in Chrome and Edge.
 
 1. If you set up the service, you have the files already, in the folder that setup printed at the end
    (`artifact-links/extension`). If not, download this repository
    (**Code**, then **Download ZIP**) and unzip it somewhere you will keep it.
-2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension` folder.
-3. The settings page opens. On your names page, open **Getting started**, choose **Copy setup code** in the Chrome step, and paste it.
+2. Open `chrome://extensions`, or `edge://extensions` in Edge. Turn on **Developer mode**, choose **Load unpacked** and pick the `extension` folder.
+3. The settings page opens. On your names page, open **Getting started**, choose **Copy setup code** in the extension step, and paste it.
+   When the page says you are connected, close it.
 
 The setup code contains your personal token, so never send it to anyone.
 

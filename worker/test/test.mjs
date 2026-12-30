@@ -325,7 +325,7 @@ await test('extension address bar: the keyword cannot clash with the service add
   const { keyword } = JSON.parse(file('manifest.json')).omnibox;
   const workerName = /"name":\s*"([^"]+)"/.exec(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'))[1];
   assert.ok(!workerName.startsWith(keyword), 'Chrome would complete the service address instead');
-  assert.ok(file('options.js').includes(`Type "${keyword}"`) && file('popup.html').includes(`<b>${keyword}</b>`), 'the help text names the real keyword');
+  assert.ok(file('options.html').includes(`>${keyword}</b> in the address bar`) && file('popup.html').includes(`<b>${keyword}</b>`), 'the help text names the real keyword');
 
   const on = {}, seen = {};
   const event = (name) => ({ addListener: (fn) => { on[name] = fn; } });
@@ -579,7 +579,8 @@ await test('extension settings: one pasted setup code from the names page connec
 
   const settings = async (paste, status = 200) => {
     const elements = {}, saved = [], asked = [];
-    for (const [, id] of file('options.html').matchAll(/id="([^"]+)"/g)) elements[id] = { hidden: true, value: '', on: {}, addEventListener(type, fn) { this.on[type] = fn; } };
+    for (const [, id] of file('options.html').matchAll(/id="([^"]+)"/g)) elements[id] = { hidden: true, value: '', on: {}, addEventListener(type, fn) { this.on[type] = fn; }, focus() {} };
+    elements.form.hidden = false;
     const ctx = vm.createContext({
       URL, document: { getElementById: (id) => elements[id] },
       chrome: { storage: { local: { get: async (d) => d, set: async (s) => { saved.push({ ...s }); } } } },
@@ -588,14 +589,19 @@ await test('extension settings: one pasted setup code from the names page connec
     for (const name of ['shared.js', 'options.js']) vm.runInContext(file(name), ctx);
     elements.code.value = paste;
     await elements.code.on.input();
-    return { saved, asked, message: elements.msg.textContent, left: elements.code.value };
+    return { saved, asked, message: elements.connected.textContent, done: !elements.done.hidden && elements.form.hidden, left: elements.code.value, elements };
   };
   const good = await settings(' ' + copied + '\n');
   assert.deepEqual(good.saved, [{ serviceUrl: ORIGIN, token }]);
   assert.deepEqual(good.asked, [[ORIGIN + '/api/me', 'Bearer ' + token]]);
-  assert.match(good.message, /Connected to links\.example as Sam/);
+  assert.match(good.message, /connected to links\.example as Sam/);
+  assert.equal(good.done, true, 'it is clear that nothing is left to do');
+  good.elements.change.on.click();
+  assert.equal(good.elements.form.hidden, false, 'another service can be connected');
   assert.equal(good.left, '', 'the code does not stay on screen');
-  assert.deepEqual((await settings(copied, 401)).saved, [], 'a refused token is not saved');
+  const refused = await settings(copied, 401);
+  assert.deepEqual(refused.saved, [], 'a refused token is not saved');
+  assert.equal(refused.done, false);
   for (const bad of [token, copied.slice(0, -1), 'al-setup|http://links.example|' + token, 'al-setup|javascript:alert(1)|' + token, 'al-setup|https://a.example/x|' + token, 'hello']) {
     const r = await settings(bad);
     assert.equal(r.saved.length + r.asked.length, 0, 'nothing is sent or saved for ' + bad.slice(0, 30));

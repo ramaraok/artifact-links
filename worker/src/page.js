@@ -82,6 +82,7 @@ export const NAMES_PAGE = String.raw`<!doctype html>
       <button class="primary" id="signin-go">Continue</button>
     </div>
     <div class="msg bad" id="signin-msg" role="alert"></div>
+    <p class="hint">Each browser needs its own sign-in. After it, <b>Getting started</b> shows your first link and how to add the extension.</p>
     <p class="hint"><b>New here?</b> Accounts are by invitation. Ask someone who uses this service for an invitation link, then open it.</p>
     <details style="margin-top:14px">
       <summary>I run this service</summary>
@@ -100,7 +101,7 @@ export const NAMES_PAGE = String.raw`<!doctype html>
     <p class="hint" style="margin:0 0 12px">This is how you sign in: there is no password. Copy it into a password manager before you continue.</p>
     <div class="secret mono" id="newtoken-value"></div>
     <div class="row" style="margin-top:10px"><button id="newtoken-copy">Copy token</button><button class="primary" id="newtoken-done">I saved it</button></div>
-    <p class="hint">It is shown only this once and cannot be recovered. You need it in other browsers, in the Chrome extension and in the Claude connector. Never send it to anyone.</p>
+    <p class="hint">It is shown only this once and cannot be recovered. You need it in other browsers, in the browser extension and in the Claude connector. Never send it to anyone.</p>
   </section>
 
   <div id="app" hidden>
@@ -134,12 +135,12 @@ export const NAMES_PAGE = String.raw`<!doctype html>
             <h3>2. Share it</h3>
             Send the short link like any other link. People need no account here to open it, but they do need access to the artifact, so share it with them in Claude first.
           </li>
-          <li><details>
-            <summary>3. Add the Chrome extension (recommended)</summary>
+          <li><details open>
+            <summary>3. Add the extension to Chrome or Edge (recommended)</summary>
             <div>Open your links by typing a name in the address bar, and name the artifact you have open. Your links also work without it.</div>
             <ol>
               <li>If you set up this service yourself, use your <b>artifact-links</b> folder. If not, download the project from <a href="https://github.com/ramaraok/artifact-links" target="_blank" rel="noopener">GitHub</a> (Code, then Download ZIP) and unzip it somewhere you will keep it.</li>
-              <li>In Chrome, open <b class="mono">chrome://extensions</b>, turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and pick the <b>extension</b> folder.</li>
+              <li>Open <b class="mono">chrome://extensions</b>, or <b class="mono">edge://extensions</b> in Edge. Turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and pick the <b>extension</b> folder.</li>
               <li>Choose <b>Copy setup code</b> and paste it into the settings page that opens.
                 <div style="margin:8px 0"><button id="guide-code">Copy setup code</button></div>
                 <span class="hint">The code contains your personal token. Paste it only into the extension, and never send it to anyone.</span></li>
