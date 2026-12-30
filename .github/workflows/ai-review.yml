@@ -1,0 +1,71 @@
+# AI code review on every pull request, powered by Claude via Anthropic's
+# official GitHub Action. Copy this file to .github/workflows/ai-review.yml.
+#
+# Setup (once per account or org):
+#   Settings → Secrets and variables → Actions → New secret
+#   Name: ANTHROPIC_API_KEY   Value: a key from https://platform.claude.com
+#
+# The job skips itself cleanly when the secret is absent, so the file is safe
+# to merge before the key exists. Findings are posted as inline review comments
+# with an explicit severity tag ([HIGH] / [MEDIUM] / [LOW]) that Meta-Agent
+# reads into its learning store; nothing here approves, blocks or merges.
+name: AI review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Skip when ANTHROPIC_API_KEY is not configured
+        if: env.HAS_KEY != 'true'
+        run: echo "ANTHROPIC_API_KEY secret is not set for this repository; skipping AI review."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          fetch-depth: 1
+
+      - name: Review pull request
+        if: env.HAS_KEY == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          use_sticky_comment: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            You are a senior reviewer. Review only the changes in this pull request
+            (use `gh pr diff`). Look for: correctness bugs, security issues (secrets,
+            injection, auth), data loss or migration risk, concurrency problems,
+            error handling that swallows failures, and missing tests for changed
+            behaviour. Ignore style and formatting.
+
+            For every real problem, post ONE inline comment on the exact changed
+            line using the inline comment tool. The first line of each inline
+            comment MUST be a severity tag followed by a one-sentence title:
+              [HIGH] ...    a bug, security issue or data-loss risk that should block merging
+              [MEDIUM] ...  a likely bug or a risk worth fixing before merge
+              [LOW] ...     a minor issue or a suggestion
+            Then explain in at most three sentences and, where obvious, show the fix.
+
+            Do not comment on things that are fine. If you find nothing, post a single
+            top-level comment: "AI review: no issues found in this change." Never
+            approve, request changes, or label the pull request.
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
