@@ -6,9 +6,9 @@
 | --- | --- |
 | `https://claude.ai/artifact/Xk29fQmB7LrT4cVw8sNpZe` | `https://artifact-links.you.workers.dev/sam/q4-budget` |
 | `https://claude.ai/artifact/Rb6hWm3KxPz9TfNd2vGqYs` | `https://artifact-links.you.workers.dev/acme/sprint-status` |
-| `https://claude.ai/artifact/Jt8cLq5VnXw2RgHk7mBzDa` | `https://artifact-links.you.workers.dev/acme/new-hire-guide` |
+| `https://claude.ai/artifact/Fy4pSd9MbKr6WjTx3nCvEh` | `https://artifact-links.you.workers.dev/sales/pricing-calculator` |
 
-`sam` is one person's space. `acme` is a team space, where every member can add links.
+`sam` is one person's space. `acme` and `sales` are team spaces, where every member can add links.
 
 Name artifacts on a web page, from Chrome or Edge, or by asking Claude. Share names with a team, and point a
 name at a different artifact later without changing the link. You run your own copy on Cloudflare's free plan.
