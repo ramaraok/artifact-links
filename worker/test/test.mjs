@@ -6,7 +6,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { keepConfig, serviceAddress, setup } from '../setup.mjs';
+import { keepConfig, serviceAddress, setup, connectStorage } from '../setup.mjs';
 import { copyProject, plainError } from '../../install.mjs';
 import worker, { visitorKey } from '../src/index.js';
 
@@ -474,7 +474,7 @@ await test('a chat link is refused with directions, from the page and from Claud
 await test('setup: deploys, sets a token without exposing it, and never replaces one', async () => {
   assert.equal(serviceAddress(['artifact-links.me.workers.dev']), 'https://artifact-links.me.workers.dev');
   assert.equal(serviceAddress([]), null);
-  const run = async ({ signedIn = true, hasToken = false, dnsAfter = 2, deployCode = 0, answer = '' } = {}) => {
+  const run = async ({ signedIn = true, hasToken = false, dnsAfter = 2, deployCode = 0, answer = '', failures = [], storage = true } = {}) => {
     const seen = { commands: [], said: '', asked: 0, opened: null, pages: [], questions: 0, input: null, requests: [] };
     const result = await setup({
       extension: '/here/extension',
@@ -484,12 +484,14 @@ await test('setup: deploys, sets a token without exposing it, and never replaces
         seen.commands.push(args.join(' '));
         if (opts.input) seen.input = opts.input;
         if (args[0] === 'whoami') return { code: 0, output: signedIn ? 'You are logged in' : 'You are not authenticated.' };
+        if (args[0] === 'deploy' && failures.length) return { code: 1, error: failures.shift() };
         if (args[0] === 'deploy') return { code: deployCode, targets: ['https://artifact-links.me.workers.dev'] };
         if (args[1] === 'list') return { code: 0, output: hasToken ? '[{"name": "ADMIN_TOKEN"}]' : '[]' };
         return { code: 0, output: '' };
       },
       isPublic: async () => ++seen.asked >= dnsAfter,
       request: async (url, admin) => { seen.requests.push([url, admin, seen.asked]); return seen.requests.length < 2 ? null : { status: 201, body: { link: 'https://x/#join=ab' } }; },
+      useStorage: async () => { seen.commands.push('use storage'); return storage; },
       openPage: async (url) => { seen.opened = url; seen.pages.push(url); return true; },
       pause: async () => {}, say: (t) => { seen.said += t + '\n'; }, newToken: () => 'random-admin-token',
     });
@@ -515,6 +517,19 @@ await test('setup: deploys, sets a token without exposing it, and never replaces
   assert.match(slow.said, /I run this service/);
   for (const r of [first, again, slow]) assert.match(r.said, /Load unpacked[^]*\/here\/extension/, 'it says how to add the extension, and where it is');
   await assert.rejects(run({ deployCode: 1 }), /did not finish/);
+  // A new Cloudflare account whose email is not confirmed yet: wait and carry on.
+  const unconfirmed = await run({ failures: [10034, 10034] });
+  assert.deepEqual(unconfirmed.commands, ['whoami', 'deploy', 'deploy', 'deploy', 'secret list', 'secret put ADMIN_TOKEN']);
+  assert.match(unconfirmed.said, /confirm your email/);
+  assert.equal(unconfirmed.opened, 'https://x/#join=ab');
+  await assert.rejects(run({ failures: Array(20).fill(10034) }), /still says your email address is not confirmed/);
+  // The storage is left over from an earlier try.
+  const leftover = await run({ failures: [10014] });
+  assert.deepEqual(leftover.commands.slice(0, 4), ['whoami', 'deploy', 'use storage', 'deploy']);
+  const both = await run({ failures: [10014, 10034] });
+  assert.equal(both.opened, 'https://x/#join=ab');
+  await assert.rejects(run({ failures: [10014, 10014] }), /did not finish/);
+  await assert.rejects(run({ failures: [10014], storage: false }), /did not finish/);
 });
 
 await test('setup: the config file is put back after a good deploy, and kept after a failed one', async () => {
@@ -528,6 +543,20 @@ await test('setup: the config file is put back after a good deploy, and kept aft
   try {
     assert.equal(await deployWith(0), 'original');
     assert.equal(await deployWith(1), 'with an id');
+    writeFileSync(file, 'original');
+    const codes = [1, 0];
+    const twice = keepConfig(async () => { writeFileSync(file, 'with an id'); return { code: codes.shift() }; }, file);
+    await twice(['deploy']); await twice(['deploy']);
+    assert.equal(readFileSync(file, 'utf8'), 'original', 'also when a second try succeeds');
+
+    const config = readFileSync(join(import.meta.dirname, '..', 'wrangler.jsonc'), 'utf8');
+    const id = 'ab'.repeat(16);
+    const list = (title) => async () => ({ code: 0, output: 'note\n' + JSON.stringify([{ id: 'cd'.repeat(16), title: 'other' }, { id, title }]) });
+    writeFileSync(file, config);
+    assert.equal(await connectStorage(list('someone-else'), file), false);
+    assert.equal(readFileSync(file, 'utf8'), config);
+    assert.equal(await connectStorage(list('artifact-links-names'), file), true);
+    assert.match(readFileSync(file, 'utf8'), new RegExp(`"binding": "NAMES", "id": "${id}"`));
   } finally {
     rmSync(dir, { recursive: true });
   }
