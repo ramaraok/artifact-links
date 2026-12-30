@@ -16,16 +16,24 @@ Create links on a web page, from Chrome, or by asking Claude. You run your own c
 
 ## Set up
 
-You need [Node.js](https://nodejs.org) 22.19 or newer, [Git](https://git-scm.com/downloads) and a free
-[Cloudflare account](https://dash.cloudflare.com/sign-up). Then run:
+Nothing to install first. On **macOS or Linux**, run this in a terminal:
 
 ```bash
-npx github:ramaraok/artifact-links
+curl -fsSL https://raw.githubusercontent.com/ramaraok/artifact-links/main/install.sh | sh
 ```
+
+On **Windows**, run this in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/ramaraok/artifact-links/main/install.ps1 | iex
+```
+
+Everything goes into one new folder, `artifact-links`, without administrator rights. If you have no recent Node.js, a private
+copy goes in there too. See [what it installs](docs/guide.md#what-setup-installs).
 
 It does the rest, except for three things only you can do:
 
-1. **Approve the Cloudflare sign-in** in your browser.
+1. **Sign in to Cloudflare** in your browser and approve. No account? Setup opens the sign-up page. The free plan is enough.
 2. **Pick a `workers.dev` subdomain** if you have none. It is part of every link, so keep it short.
    Changing it later breaks links you have shared.
 3. **Save two tokens** in a password manager: the admin token, for inviting people, and your personal token, for signing in.

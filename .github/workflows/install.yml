@@ -1,0 +1,51 @@
+# Runs the setup command on clean macOS, Linux and Windows without Node.js on PATH, up to the point where Cloudflare is needed.
+name: Install
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+env:
+  ARTIFACT_LINKS_FILES_ONLY: '1'
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      ARTIFACT_LINKS_ARCHIVE: https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install twice, then run the tests with the downloaded Node.js
+        run: |
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          mkdir ../bin && for t in curl tar gzip; do ln -s "$(command -v $t)" ../bin/$t; done
+          for t in sh uname grep cut mktemp rm mkdir mv sha256sum shasum perl; do p=$(command -v $t) && ln -s "$p" ../bin/$t || true; done
+          PATH="$RUNNER_TEMP/bin" sh < "$GITHUB_WORKSPACE/install.sh"
+          PATH="$RUNNER_TEMP/bin" sh < "$GITHUB_WORKSPACE/install.sh"
+          artifact-links/.tools/node/bin/node artifact-links/worker/test/test.mjs
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      ARTIFACT_LINKS_ARCHIVE: https://codeload.github.com/${{ github.repository }}/zip/${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install twice, then run the tests with the downloaded Node.js
+        shell: powershell # 5.1, the one that comes with Windows
+        run: |
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          if (Get-Command node -ErrorAction SilentlyContinue) { throw 'Node.js is still on PATH, so this would prove nothing.' }
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\try" | Out-Null
+          Set-Location "$env:RUNNER_TEMP\try"
+          foreach ($i in 1, 2) {
+            $global:LASTEXITCODE = 0
+            Get-Content -Raw "$env:GITHUB_WORKSPACE\install.ps1" | Invoke-Expression
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          & .\artifact-links\.tools\node\node.exe .\artifact-links\worker\test\test.mjs
+          exit $LASTEXITCODE

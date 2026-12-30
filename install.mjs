@@ -1,21 +1,23 @@
 #!/usr/bin/env node
-// The one command:  npx github:ramaraok/artifact-links
+// Started by install.sh and install.ps1, which bring Node.js when it is missing, or directly by
+//   npx github:ramaraok/artifact-links
 // Copies the project into ./artifact-links and runs the whole setup there. Run it again from the
 // same place to update: names, accounts, tokens and the service's own name are kept.
 import { spawn } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PARTS = ['worker', 'extension', 'install.mjs', 'package.json', 'docs', 'README.md', 'PRIVACY.md', 'LICENSE'];
+const PARTS = ['worker', 'extension', 'install.mjs', 'install.sh', 'install.ps1', 'package.json', 'docs', 'README.md', 'PRIVACY.md', 'LICENSE'];
 const NAME = /("name":\s*")([^"]+)(")/; // the first "name" in wrangler.jsonc is the service's
 
 export async function copyProject(from, to) {
   const config = join(to, 'worker', 'wrangler.jsonc');
   const update = existsSync(config);
   if (existsSync(join(to, '.git'))) throw new Error(`${to} is a Git copy. Update it with: git pull, then npm run setup in its worker folder.`);
-  if (existsSync(to) && !update) throw new Error(`${to} already exists and is not a copy of this project. Run this from another folder.`);
+  // Only .tools: install.sh or install.ps1 has just put Node.js there.
+  if (existsSync(to) && !update && (await readdir(to)).join() !== '.tools') throw new Error(`${to} already exists and is not a copy of this project. Run this from another folder.`);
   const before = update ? await readFile(config, 'utf8') : null;
 
   await mkdir(to, { recursive: true });
@@ -36,6 +38,7 @@ async function main() {
   const to = resolve('artifact-links');
   const { update } = await copyProject(fileURLToPath(new URL('.', import.meta.url)), to);
   console.log(update ? `\nUpdated the files in ${to}` : `\nArtifact Links is now in ${to}`);
+  if (process.env.ARTIFACT_LINKS_FILES_ONLY) return; // for trying the installers without a Cloudflare account
   const child = spawn(process.execPath, [join(to, 'worker', 'setup.mjs')], { stdio: 'inherit' });
   child.on('close', (code) => { process.exitCode = code ?? 1; });
 }

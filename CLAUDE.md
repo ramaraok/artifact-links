@@ -8,11 +8,14 @@ Readable short links for Claude artifacts: `https://<service>/<space>/<name>` re
 - `worker/` — Cloudflare Worker (plain JavaScript modules, no build step, no runtime dependencies).
   - `src/index.js` — router, accounts, spaces (personal and team), invitations, names API, MCP endpoint, redirect.
   - `src/page.js` — the names page served at `/`, one HTML string.
-  - `test/test.mjs` — 34 tests: the fetch handler against an in-memory KV, the page and extension scripts, and setup.
+  - `test/test.mjs` — 35 tests: the fetch handler against an in-memory KV, the page and extension scripts, and setup.
   - `setup.mjs` — one-command setup for a new copy (`npm run setup`).
   - `wrangler.jsonc` — KV binding `NAMES`, rate limits `VISITOR_LIMIT` (300/min per address) and `PERSON_LIMIT` (120/min per account). Secret: `ADMIN_TOKEN`.
 - `extension/` — Chrome extension (Manifest V3). Omnibox keyword `al` (not `art`: it begins the service address, so Chrome completes that instead), popup to name the open artifact, options page.
-- `install.mjs` + root `package.json` — `npx github:ramaraok/artifact-links`: copies the project into `./artifact-links` and runs setup; again to update.
+- `install.sh` (macOS, Linux; POSIX sh) and `install.ps1` (Windows; must run in PowerShell 5.1, plain ASCII) — the one command. Need no Node.js or Git:
+  they download the project, put Node.js in `artifact-links/.tools` if none is recent enough, and run `install.mjs`. No admin rights, no PATH changes.
+  `ARTIFACT_LINKS_ARCHIVE` (another project archive) and `ARTIFACT_LINKS_FILES_ONLY=1` (stop before setup) are for testing them.
+- `install.mjs` + root `package.json` — copies the project into `./artifact-links` and runs setup; again to update. Also `npx github:ramaraok/artifact-links`.
 - `store/` — Chrome Web Store listing, images and submission notes. `PRIVACY.md` is the policy it links to.
 - `README.md` — one screen: what it is and the setup command. Details go in `docs/` (guide, troubleshooting, security, develop).
 

@@ -473,12 +473,12 @@ await test('a chat link is refused with directions, from the page and from Claud
 await test('setup: deploys, sets a token without exposing it, and never replaces one', async () => {
   assert.equal(serviceAddress(['artifact-links.me.workers.dev']), 'https://artifact-links.me.workers.dev');
   assert.equal(serviceAddress([]), null);
-  const run = async ({ signedIn = true, hasToken = false, dnsAfter = 2, deployCode = 0 } = {}) => {
-    const seen = { commands: [], said: '', asked: 0, opened: null, input: null, requests: [] };
+  const run = async ({ signedIn = true, hasToken = false, dnsAfter = 2, deployCode = 0, answer = '' } = {}) => {
+    const seen = { commands: [], said: '', asked: 0, opened: null, pages: [], questions: 0, input: null, requests: [] };
     const result = await setup({
       extension: '/here/extension',
       install: async () => true,
-      waitForEnter: async () => { seen.pausedBeforeOpening = seen.opened === null; },
+      ask: async () => { seen.questions++; seen.pausedBeforeOpening = seen.opened !== 'https://x/#join=ab'; return answer; },
       wrangler: async (args, opts = {}) => {
         seen.commands.push(args.join(' '));
         if (opts.input) seen.input = opts.input;
@@ -489,7 +489,7 @@ await test('setup: deploys, sets a token without exposing it, and never replaces
       },
       isPublic: async () => ++seen.asked >= dnsAfter,
       request: async (url, admin) => { seen.requests.push([url, admin, seen.asked]); return seen.requests.length < 2 ? null : { status: 201, body: { link: 'https://x/#join=ab' } }; },
-      openPage: async (url) => { seen.opened = url; return true; },
+      openPage: async (url) => { seen.opened = url; seen.pages.push(url); return true; },
       pause: async () => {}, say: (t) => { seen.said += t + '\n'; }, newToken: () => 'random-admin-token',
     });
     return { ...seen, result };
@@ -501,7 +501,12 @@ await test('setup: deploys, sets a token without exposing it, and never replaces
   assert.equal(first.opened, 'https://x/#join=ab');
   assert.equal(first.pausedBeforeOpening, true, 'there is time to save the token before the browser opens');
   assert.ok(!first.said.includes('#join='), 'the invitation is not printed');
+  assert.equal(first.questions, 2, 'asked about the account, then to save the token');
+  const newcomer = await run({ signedIn: false, answer: 'n' });
+  assert.deepEqual(newcomer.pages, ['https://dash.cloudflare.com/sign-up', 'https://x/#join=ab']);
+  assert.equal(newcomer.questions, 3, 'signing in waits until the new account is ready');
   const again = await run({ hasToken: true });
+  assert.equal(again.questions, 0);
   assert.deepEqual(again.commands, ['whoami', 'deploy', 'secret list']);
   assert.equal(again.requests.length, 0);
   const slow = await run({ dnsAfter: 999 });
@@ -593,12 +598,28 @@ await test('install: copies the project, updates it without losing the service n
     assert.equal((await copyProject(from, to)).update, true);
     assert.match(readFileSync(config, 'utf8'), /"name": "my-links"/);
     assert.match(readFileSync(join(to, 'worker', 'wrangler.previous.jsonc'), 'utf8'), /999/, 'changed settings can be found again');
+    mkdirSync(join(dir, 'new', '.tools'), { recursive: true });
+    assert.equal((await copyProject(from, join(dir, 'new'))).update, false, 'a folder that only holds the downloaded Node.js is fine');
     mkdirSync(join(dir, 'other'));
+    writeFileSync(join(dir, 'other', 'notes.txt'), 'mine');
+    await assert.rejects(copyProject(from, join(dir, 'other')), /not a copy of this project/);
+    rmSync(join(dir, 'other', 'notes.txt'));
     await assert.rejects(copyProject(from, join(dir, 'other')), /not a copy of this project/);
     mkdirSync(join(to, '.git'));
     await assert.rejects(copyProject(from, to), /git pull/);
   } finally {
     rmSync(dir, { recursive: true });
+  }
+});
+
+await test('install scripts: plain ASCII, no administrator rights, and downloads only from GitHub and nodejs.org', async () => {
+  for (const name of ['install.sh', 'install.ps1']) {
+    const script = readFileSync(join(import.meta.dirname, '..', '..', name), 'utf8');
+    assert.ok(/^[\x00-\x7f]*$/.test(script), name + ' is plain ASCII');
+    assert.ok(!/sudo|RunAs|SetEnvironmentVariable|\.(zshrc|bashrc|profile)/i.test(script), name + ' changes nothing outside its folder');
+    const hosts = new Set([...script.matchAll(/https?:\/\/[^/\s'"]+/g)].map(([url]) => url));
+    assert.deepEqual([...hosts].sort(), ['https://codeload.github.com', 'https://nodejs.org', 'https://raw.githubusercontent.com']);
+    assert.match(script, /SHASUMS256/, name + ' checks the Node.js download');
   }
 });
 
