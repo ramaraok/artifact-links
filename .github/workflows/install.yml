@@ -1,9 +1,12 @@
 # Runs the setup command on clean macOS, Linux and Windows without Node.js on PATH, up to the point where Cloudflare is needed.
 name: Install
+# Skipped when a change touches only text and store files. Run `npm test` in worker/ for those: it checks the links between pages.
 on:
   pull_request:
+    paths-ignore: ['**.md', 'LICENSE', 'store/**', '.github/ISSUE_TEMPLATE/**']
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'LICENSE', 'store/**', '.github/ISSUE_TEMPLATE/**']
 permissions:
   contents: read
 env:
