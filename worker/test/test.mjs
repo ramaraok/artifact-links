@@ -513,7 +513,7 @@ await test('setup: deploys, sets a token without exposing it, and never replaces
   const slow = await run({ dnsAfter: 999 });
   assert.equal(slow.opened, null);
   assert.match(slow.said, /I run this service/);
-  for (const r of [first, again, slow]) assert.match(r.said, /\/here\/extension/, 'it says where the extension is');
+  for (const r of [first, again, slow]) assert.match(r.said, /Load unpacked[^]*\/here\/extension/, 'it says how to add the extension, and where it is');
   await assert.rejects(run({ deployCode: 1 }), /did not finish/);
 });
 

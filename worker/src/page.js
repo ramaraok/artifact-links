@@ -135,7 +135,8 @@ export const NAMES_PAGE = String.raw`<!doctype html>
             Send the short link like any other link. People need no account here to open it, but they do need access to the artifact, so share it with them in Claude first.
           </li>
           <li><details>
-            <summary>3. Open names from the Chrome address bar (optional)</summary>
+            <summary>3. Add the Chrome extension (recommended)</summary>
+            <div>Open your links by typing a name in the address bar, and name the artifact you have open. Your links also work without it.</div>
             <ol>
               <li>If you set up this service yourself, use your <b>artifact-links</b> folder. If not, download the project from <a href="https://github.com/ramaraok/artifact-links" target="_blank" rel="noopener">GitHub</a> (Code, then Download ZIP) and unzip it somewhere you will keep it.</li>
               <li>In Chrome, open <b class="mono">chrome://extensions</b>, turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and pick the <b>extension</b> folder.</li>

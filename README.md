@@ -42,7 +42,16 @@ Setup installs what it needs and stops only for you to:
 2. **Pick a `workers.dev` subdomain**, if you have none. It is the `you` in the links above, and changing it later breaks them.
 3. **Save two tokens** in a password manager: one for inviting people, one for signing in. Each is shown only once.
 
-Your names page then guides you through the rest. To update, run the same command again from the same place.
+Your names page then opens, and you can create your first link.
+
+**Add the Chrome extension (recommended)** to open links by typing `al` in the address bar. Your links also work without it.
+Setup downloads it, but Chrome lets only you add it:
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Choose **Load unpacked** and pick the `extension` folder inside `artifact-links`.
+3. On your names page, open **Getting started**, choose **Copy setup code** in step 3, and paste it into the settings page that opened.
+
+To update, run the setup command again from the same place.
 
 <details>
 <summary>What setup installs</summary>
