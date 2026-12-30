@@ -7,10 +7,8 @@
 | `https://claude.ai/artifact/Xk29fQmB7LrT4cVw8sNpZe` | `https://artifact-links.you.workers.dev/sam/q4-budget` |
 | `https://claude.ai/artifact/Rb6hWm3KxPz9TfNd2vGqYs` | `https://artifact-links.you.workers.dev/acme/sprint-status` |
 | `https://claude.ai/artifact/Jt8cLq5VnXw2RgHk7mBzDa` | `https://artifact-links.you.workers.dev/acme/new-hire-guide` |
-| `https://claude.ai/artifact/Fy4pSd9MbKr6WjTx3nCvEh` | `https://artifact-links.you.workers.dev/sales/pricing-calculator` |
-| `https://claude.ai/artifact/Uw7zGk2QhNf5LxPc8tRmJb` | `https://artifact-links.you.workers.dev/sam/kitchen-remodel` |
 
-`sam` is one person's space. `acme` and `sales` are team spaces, where every member can add links.
+`sam` is one person's space. `acme` is a team space, where every member can add links.
 
 Name artifacts on a web page, from Chrome or Edge, or by asking Claude. Share names with a team, and point a
 name at a different artifact later without changing the link. You run your own copy on Cloudflare's free plan.
@@ -80,7 +78,20 @@ It works on macOS 13.5 or newer, Windows 10 and 11, and Linux.
 
 </details>
 
-**Were you invited by someone?** Just open your invitation link. There is nothing to install.
+## Invite people
+
+**Were you invited?** Just open the link and choose a handle. There is nothing to install.
+
+**To share links with someone,** create a team and send its link:
+
+1. On your names page, choose **+ New team** and pick a short address, such as `acme`. It cannot be changed later.
+2. Open the team and choose **Create invitation link**.
+3. Choose **Copy link** or **Email this invitation**, and send it privately. It works for 7 days and up to 25 people.
+
+Every member can add, change and delete the team's links. They cannot see or change the links in your own space.
+
+**To give someone only their own space,** open **Account and service**, enter your admin token and choose **Invite a new person**.
+That link works once. Send only the link, never the token.
 
 ## Good to know
 
